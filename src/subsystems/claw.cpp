@@ -1,5 +1,9 @@
 #include "subsystems/claw.hpp"
 
+#include <cstdio>
+
+// TODO: Set correct motor and distance sensor ports
+// TODO: Tune DIST_LIMIT based on testing
 #define DISTANCE_PORT 1
 #define MOTOR_PORT 1
 #define DIST_LIMIT 75
@@ -26,17 +30,20 @@ void Claw::initialize() {
 
     uint32_t startTime = pros::millis();
     int stallCount = 0;
+    bool homed = false;
     while (pros::millis() - startTime < 1000) { // 1 second timeout
-        double vel = std::abs(motor.get_actual_velocity());
-        int32_t current = motor.get_current_draw();
+        int vel = motor.get_actual_velocity();
+        int current = motor.get_current_draw();
 
-        if (vel < 5 && current > 1000) { // Below 5 RPM and above 1A current
+        // Below 5 RPM and above 1A current
+        if (std::abs(vel) < 5 && current > 1000) { 
             stallCount++;
         } else {
             stallCount = 0;
         }
 
         if (stallCount >= 3) {
+            homed = true;
             break;
         }
 
@@ -45,6 +52,13 @@ void Claw::initialize() {
 
     motor.move_voltage(0);
     pros::delay(50); // Wait for the motor to release tension
+
+    if (!homed) {
+        std::printf(
+            "ERROR: Claw homing failed: homed=%d, stall=%d/3, elapsed=%u ms\n",
+            homed, stallCount, pros::millis() - startTime);
+    }
+
     motor.tare_position();
     motor.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
 
@@ -52,7 +66,7 @@ void Claw::initialize() {
     armed = false;
 }
 
-void Claw::update(ControllerRumble rumble) {
+void Claw::update(ControllerRumble& rumble) {
     const bool objectNear = distSensor.get() < DIST_LIMIT;
     if (currentState != State::OPEN || !objectNear) {
         rumble.stopContinuous();

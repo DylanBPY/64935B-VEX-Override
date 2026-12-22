@@ -1,24 +1,34 @@
 #include "subsystems/drivetrain.hpp"
 
+#include <cmath>
+#include <cstdlib>
+
+// TODO: Set correct motor ports (negative for reverse)
 // 11w (front), 11w (back), 5.5w
 #define LEFT_PORTS {-1, -1, -1}
 #define RIGHT_PORTS {1, 1, 1}
 
-// TODO: Set correct motor ports (negative for reverse)
 Drivetrain::Drivetrain()
     : left_motors(LEFT_PORTS), right_motors(RIGHT_PORTS) {}
 
-double cubicScale(int input) {
-    // 127^2 = 16129.0 (constrain to [-127, 127])
-    return (input * input * input) / 16129.0;
+int cubicScale(int input) {
+   const double scaled = (input * input * input) / (127.0 * 127.0);
+   return std::clamp((int)(std::lround(scaled)), -127, 127);
 }
 
 void Drivetrain::manual(int forward, int turn) {
-    double scaledForward = cubicScale(forward);
-    double scaledTurn = cubicScale(turn);
+    const int scaledForward = cubicScale(forward);
+    const int scaledTurn = cubicScale(turn);
+    
+    int left = scaledForward - scaledTurn;
+    int right = scaledForward + scaledTurn;
+    const int maxMagnitude = std::max({127, std::abs(left), std::abs(right)});
 
-	left_motors.move(scaledForward - scaledTurn);
-	right_motors.move(scaledForward + scaledTurn);
+    left = (int)(std::lround(left * 127.0 / maxMagnitude));
+    right = (int)(std::lround(right * 127.0 / maxMagnitude));
+
+    left_motors.move(left);
+	right_motors.move(right);
 }
 
 void Drivetrain::stop() {

@@ -17,7 +17,7 @@ public:
     bool isOpen() { return currentState == State::OPEN; }
 	void open() { setState(State::OPEN); }
     void close() { setState(State::CLOSED); }
-    void update(ControllerRumble rumble);
+    void update(ControllerRumble& rumble);
 	void stop();
 
 private:

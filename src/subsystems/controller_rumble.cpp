@@ -1,5 +1,7 @@
 #include "subsystems/controller_rumble.hpp"
-#include <iostream>
+
+#include <cstdio>
+#include <cstring>
 
 ControllerRumble::ControllerRumble(pros::Controller controller)
 	: controller(controller) {}
@@ -15,8 +17,8 @@ void ControllerRumble::continuous() {
 		continuousActive = true;
 		lastContinuousUpdate = now;
 	} else {
-        std::cout << "ERROR: controller rumble returned zero status code in continuous()\n";
-    }
+		logFailure("continuous", result);
+	}
 }
 
 void ControllerRumble::stopContinuous() {
@@ -28,23 +30,38 @@ void ControllerRumble::stopContinuous() {
 	if (result == 1) {
 		continuousActive = false;
 	} else {
-        std::cout << "ERROR: controller rumble returned zero status code in stopContinuous()\n";
-    }
+		logFailure("stopContinuous", result);
+	}
 }
 
 void ControllerRumble::shortRumble() {
-	sendPattern(".");
+	sendPattern(".", "shortRumble");
 }
 
 void ControllerRumble::longRumble() {
-	sendPattern("-");
+	sendPattern("-", "longRumble");
 }
 
-void ControllerRumble::sendPattern(const char* pattern) {
+void ControllerRumble::sendPattern(const char* pattern, const char* operation) {
 	const std::int32_t result = controller.rumble(pattern);
 	if (result == 1) {
 		continuousActive = false;
 	} else {
-        std::cout << "ERROR: controller rumble returned zero status code in sendPattern()\n";
-    }
+		logFailure(operation, result);
+	}
+}
+
+void ControllerRumble::logFailure(const char* operation, std::int32_t result) {
+	const int errorCode = errno;
+	const std::uint32_t now = pros::millis();
+	if (hasLoggedError && now - lastErrorLog < 1000) {
+		return;
+	}
+
+	std::printf(
+		"ERROR: Controller rumble %s failed: result=%d, errno=%d (%s)\n",
+		operation, (int)(result), errorCode,
+		std::strerror(errorCode));
+	lastErrorLog = now;
+	hasLoggedError = true;
 }
