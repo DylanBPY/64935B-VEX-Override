@@ -11,8 +11,8 @@ public:
 	void stop();
 
 private:
-	pros::MotorGroup left_motors_;
-	pros::MotorGroup right_motors_;
+	pros::MotorGroup left_motors;
+	pros::MotorGroup right_motors;
 };
 
 #endif

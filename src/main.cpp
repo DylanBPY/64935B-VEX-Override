@@ -16,7 +16,8 @@ void autonomous() {
 }
 
 void opcontrol() {
-    pros::Controller master(pros::E_CONTROLLER_MASTER);
+    pros::Controller master =  pros::Controller(pros::E_CONTROLLER_MASTER);
+    pros::Controller partner = pros::Controller(pros::E_CONTROLLER_PARTNER);
 
     while (true) {
         int forward = master.get_analog(pros::E_CONTROLLER_ANALOG_LEFT_Y);
