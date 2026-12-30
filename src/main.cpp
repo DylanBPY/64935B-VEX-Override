@@ -42,7 +42,7 @@ void opcontrol() {
         claw.setArmed(partner.get_digital(pros::E_CONTROLLER_DIGITAL_R1));
         claw.update(partnerRumble);
 
-        pros::delay(20);
+        pros::delay(15);
     }
 
     drivetrain.stop();
