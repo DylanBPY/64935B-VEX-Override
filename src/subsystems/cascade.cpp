@@ -1,35 +1,20 @@
 #include "subsystems/cascade.hpp"
-#include "api.h"
-
-
-
-
-
-
-
-// SANITY CHECK AND IMPLEMENT IN MAIN
-
-
-
-
-
-
-
-
-
+#include <algorithm>
+#include <cmath>
 
 // TODO: Set motor ports
 // TODO: Tune constants
 namespace {
     const std::vector<std::int8_t> MOTOR_PORTS{1, -1};
-    constexpr int DEGREES_PER_INCH = 0;
+    constexpr double DEGREES_PER_INCH = 0;
     constexpr double MAX_DEGREES = 0;
-    constexpr double KP = 0;
-    constexpr double KD = 0;
-    constexpr double KS = 0;
+    constexpr double KP = 0; // Proportional
+    constexpr double KD = 0; // Derivative
+    constexpr double KS = 0; // Stattic friction
+    constexpr double KG = 0; // Gravity
     constexpr double MAX_UP_POWER = 127;
     constexpr double MAX_DOWN_POWER = -20;
-    constexpr double TOLERANCE = 15;
+    constexpr double TOLERANCE = 10;
     constexpr int MAX_STACKS = 4;
     constexpr double STACK_SIZE_IN = 6.5;
 }
@@ -49,7 +34,11 @@ void Cascade::setLevel(int stacks) {
 }
 
 void Cascade::updateTarget() {
-    setTargetDegrees((level * STACK_SIZE_IN + goalHeight) * DEGREES_PER_INCH);
+    double targetDegrees = 0; // 0 degrees at level 0
+    if (level != 0) {
+        targetDegrees = (level * STACK_SIZE_IN + goalHeight) * DEGREES_PER_INCH;
+    }
+    setTargetDegrees(targetDegrees);
 }
 
 void Cascade::setTargetDegrees(double degrees) {
@@ -57,7 +46,7 @@ void Cascade::setTargetDegrees(double degrees) {
 }
 
 void Cascade::update() {
-  const double position = motors.get_position();
+  const double position = (motors.get_position(0) + motors.get_position(1)) / 2.0;
   const double velocity = position - lastPos;
   lastPos = position;
 
@@ -65,10 +54,18 @@ void Cascade::update() {
   if (manualPower != 0) {
     power = manualPower;
     setTargetDegrees(position); // Hold wherever the driver lets go
-    if (position >= MAX_DEGREES && power > 0) power = KS;
+    
+    if (position >= MAX_DEGREES && power > 0) power = 0;
     if (position <= 0 && power < 0) power = 0;
   } else {
-    power = KP * (target - position) - KD * velocity + KS;
+    const double error = target - position;
+    const double proportional = KP * error;
+    const double derivative = KD * velocity;
+    const double friction = std::abs(error) > TOLERANCE 
+        ? std::copysign(KS, error) : 0;
+    const double gravity = (target > TOLERANCE || position > TOLERANCE) ? KG : 0;
+    power = proportional + derivative + friction + gravity;
+
     if (target <= 0 && position < TOLERANCE) power = 0; // Resting
   }
 
