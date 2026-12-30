@@ -28,6 +28,11 @@ void Cascade::initialize() {
     motors.tare_position_all();
 }
 
+void Cascade::stop() {
+    manualPower = 0;
+    motors.brake();
+}
+
 void Cascade::setLevel(int stacks) {
     level = std::clamp(stacks, 0, MAX_STACKS);
     updateTarget();
@@ -60,7 +65,7 @@ void Cascade::update() {
   } else {
     const double error = target - position;
     const double proportional = KP * error;
-    const double derivative = KD * velocity;
+    const double derivative = KD * -velocity;
     const double friction = std::abs(error) > TOLERANCE 
         ? std::copysign(KS, error) : 0;
     const double gravity = (target > TOLERANCE || position > TOLERANCE) ? KG : 0;

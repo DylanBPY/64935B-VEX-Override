@@ -14,9 +14,10 @@ public:
 	Claw();
     void initialize();
 	void setArmed(bool isArmed) { armed = isArmed; }
+    void toggleArmed() { armed = !armed; }
     bool isOpen() { return currentState == State::OPEN; }
-	void open() { setState(State::OPEN); }
-    void close() { setState(State::CLOSED); }
+	void open() { armed = false; setState(State::OPEN); }
+    void close() { armed = false; setState(State::CLOSED); }
     void update(ControllerRumble& rumble);
 	void stop();
 
@@ -24,8 +25,8 @@ private:
     void setState(State state);
 	pros::Motor motor;
     pros::Distance distSensor;
-    State currentState;
-    bool armed;
+    State currentState = State::OPEN;
+    bool armed = false;
 };
 
 #endif

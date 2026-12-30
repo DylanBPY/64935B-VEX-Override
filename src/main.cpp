@@ -1,7 +1,9 @@
 #include "main.h"
+#include "subsystems/controller_rumble.hpp"
 #include "subsystems/drivetrain.hpp"
 #include "subsystems/cascade.hpp"
 #include "subsystems/claw.hpp"
+#include <cmath>
 
 /*
  * Controller button mapping:
@@ -17,7 +19,8 @@
  *     Up: Set goal type to midfield
  *     L1: Close claw
  *     R1: Open claw
- *     B: Arm claw (while holding)
+ *     A: Toggle claw
+ *     B: Toggle claw auto-close
  */
 
 namespace {
@@ -43,7 +46,13 @@ void initialize() {
     claw.initialize();
 }
 
-void disabled() {}
+void disabled() {
+    drivetrain.stop();
+    cascade.stop();
+    claw.stop();
+    partnerRumble.stop();
+    masterRumble.stop();
+}
 
 void competition_initialize() {}
 
@@ -57,16 +66,21 @@ void opcontrol() {
         
         if (partner.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_L2)) {
             cascade.levelDown();
+            partnerRumble.confirm();
         } else if (partner.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_R2)) {
             cascade.levelUp();
+            partnerRumble.confirm();
         }
         
         if (partner.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_DOWN)) {
             cascade.setGoalHeight(GoalHeight::Alliance);
+            partnerRumble.confirm();
         } else if (partner.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_LEFT)) {
             cascade.setGoalHeight(GoalHeight::Neutral);
-        } else if (partner.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_DOWN)) {
+            partnerRumble.confirm();
+        } else if (partner.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_UP)) {
             cascade.setGoalHeight(GoalHeight::Midfield);
+            partnerRumble.confirm();
         }
 
         cascade.manual(deadzone(partner.get_analog(pros::E_CONTROLLER_ANALOG_LEFT_Y)));
@@ -74,12 +88,25 @@ void opcontrol() {
         
         if (partner.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_L1)) {
             claw.close();
+            partnerRumble.confirm();
         } else if (partner.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_R1)) {
             claw.open();
+            partnerRumble.confirm();
+        } else if (partner.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_A)) {
+            if (claw.isOpen()) {
+                claw.close();
+            } else {
+                claw.open();
+            }
+            partnerRumble.confirm();
         }
 
-        claw.setArmed(partner.get_digital(pros::E_CONTROLLER_DIGITAL_B));
+        if (partner.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_B)) {
+            claw.toggleArmed();
+            partnerRumble.confirm();
+        }
         claw.update(partnerRumble);
+        partnerRumble.update();
 
         pros::delay(15);
     }

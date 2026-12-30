@@ -1,5 +1,7 @@
+#include "subsystems/controller_rumble.hpp"
 #include "subsystems/claw.hpp"
 
+#include <cmath>
 #include <cstdio>
 
 // TODO: Set correct motor and distance sensor ports
@@ -69,18 +71,24 @@ void Claw::initialize() {
 }
 
 void Claw::update(ControllerRumble& rumble) {
-    const bool objectNear = distSensor.get() < DIST_LIMIT;
-    if (currentState != State::OPEN || !objectNear) {
-        rumble.stopContinuous();
+    const int distance = distSensor.get();
+    const bool objectNear = distance > 0 && distance < DIST_LIMIT;
+    if (currentState != State::OPEN) {
+        rumble.stopSensor();
+        return;
+    }
+
+    if (!objectNear) {
+        rumble.stopSensor();
         return;
     }
 
     if (armed) {
-        rumble.stopContinuous();
-        rumble.shortRumble();
+        rumble.confirm();
         setState(State::CLOSED);
+        armed = false;
     } else {
-        rumble.continuous();
+        rumble.sensorDetected();
     }
 }
 

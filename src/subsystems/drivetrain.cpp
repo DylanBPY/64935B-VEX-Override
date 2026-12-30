@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include <cstdint>
 #include <vector>
+#include <algorithm>
 
 // TODO: Set correct motor ports (negative for reverse)
 // 11w (front), 11w (back), 5.5w

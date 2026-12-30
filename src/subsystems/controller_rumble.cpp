@@ -6,49 +6,72 @@
 ControllerRumble::ControllerRumble(pros::Controller controller)
 	: controller(controller) {}
 
-void ControllerRumble::continuous() {
-	const std::uint32_t now = pros::millis();
-	if (continuousActive && now - lastContinuousUpdate < 50) {
-		return;
-	}
-
-	const std::int32_t result = controller.rumble("--------");
-	if (result == 1) {
-		continuousActive = true;
-		lastContinuousUpdate = now;
-	} else {
-		logFailure("continuous", result);
-	}
+void ControllerRumble::sensorDetected() {
+	sensorActive = true;
 }
 
-void ControllerRumble::stopContinuous() {
-	if (!continuousActive) {
-		return;
-	}
-
-	const std::int32_t result = controller.rumble("        ");
-	if (result == 1) {
-		continuousActive = false;
-	} else {
-		logFailure("stopContinuous", result);
-	}
+void ControllerRumble::stopSensor() {
+	sensorActive = false;
 }
 
 void ControllerRumble::shortRumble() {
+	confirmationUntil = pros::millis() + 250;
 	sendPattern(".", "shortRumble");
 }
 
 void ControllerRumble::longRumble() {
+	confirmationUntil = pros::millis() + 500;
 	sendPattern("-", "longRumble");
 }
 
-void ControllerRumble::sendPattern(const char* pattern, const char* operation) {
+void ControllerRumble::confirm() {
+	const std::uint32_t now = pros::millis();
+	confirmationUntil = now + 250;
+	sendPattern(".", "confirm");
+}
+
+void ControllerRumble::update() {
+	const std::uint32_t now = pros::millis();
+
+	if (confirmationUntil != 0) {
+		if (now >= confirmationUntil) {
+			confirmationUntil = 0;
+			sensorRumbling = false;
+		} else {
+			return;
+		}
+	}
+
+	if (sensorActive) {
+		if (!sensorRumbling || now - lastSensorUpdate >= 100) {
+			if (sendPattern("--------", "sensorDetected")) {
+				sensorRumbling = true;
+				lastSensorUpdate = now;
+			}
+		}
+	} else if (sensorRumbling) {
+		if (sendPattern("        ", "stopSensor")) {
+			sensorRumbling = false;
+		}
+	}
+}
+
+void ControllerRumble::stop() {
+	sensorActive = false;
+	confirmationUntil = 0;
+	if (sensorRumbling) {
+		sendPattern("        ", "stop");
+		sensorRumbling = false;
+	}
+}
+
+bool ControllerRumble::sendPattern(const char* pattern, const char* operation) {
 	const std::int32_t result = controller.rumble(pattern);
 	if (result == 1) {
-		continuousActive = false;
-	} else {
-		logFailure(operation, result);
+		return true;
 	}
+	logFailure(operation, result);
+	return false;
 }
 
 void ControllerRumble::logFailure(const char* operation, std::int32_t result) {

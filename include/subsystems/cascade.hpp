@@ -16,6 +16,7 @@ public:
     
     void initialize();
     void update();
+    void stop();
     void setGoalHeight(double goal) { goalHeight = goal; updateTarget(); }
     void levelUp() { setLevel(level + 1); }
     void levelDown() { setLevel(level - 1); }
