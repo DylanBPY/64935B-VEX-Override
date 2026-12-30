@@ -3,8 +3,8 @@
 
 #include "api.h"
 
-// Goal type = height (inches)
-namespace Goal {
+// GoalHeight type = height (inches)
+namespace GoalHeight {
     constexpr double Alliance = 3.25;
     constexpr double Neutral = 5.77;
     constexpr double Midfield = 8.77;
@@ -22,13 +22,13 @@ public:
     void toFloor() { setLevel(0); }
     void setLevel(int stacks);
     void manual(int power) { manualPower = power; }
-    
+
  private:
     void updateTarget();
     void setTargetDegrees(double degrees);
 
     pros::MotorGroup motors;
-    double goalHeight = Goal::Alliance;
+    double goalHeight = GoalHeight::Alliance;
     int level = 0;
     double target = 0;
     double lastPos = 0;
