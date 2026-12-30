@@ -15,8 +15,9 @@
  *     Down: Set goal type to alliance
  *     Left: Set goal type to neutral
  *     Up: Set goal type to midfield
+ *     L1: Close claw
+ *     R1: Open claw
  *     B: Arm claw (while holding)
- * 
  */
 
 namespace {
@@ -71,6 +72,12 @@ void opcontrol() {
         cascade.manual(deadzone(partner.get_analog(pros::E_CONTROLLER_ANALOG_LEFT_Y)));
         cascade.update();
         
+        if (partner.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_L1)) {
+            claw.close();
+        } else if (partner.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_R1)) {
+            claw.open();
+        }
+
         claw.setArmed(partner.get_digital(pros::E_CONTROLLER_DIGITAL_B));
         claw.update(partnerRumble);
 
