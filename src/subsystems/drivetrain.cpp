@@ -2,11 +2,15 @@
 
 #include <cmath>
 #include <cstdlib>
+#include <cstdint>
+#include <vector>
 
 // TODO: Set correct motor ports (negative for reverse)
 // 11w (front), 11w (back), 5.5w
-#define LEFT_PORTS {-1, -1, -1}
-#define RIGHT_PORTS {1, 1, 1}
+namespace {
+    const std::vector<std::int8_t> LEFT_PORTS{-1, -1, -1};
+    const std::vector<std::int8_t> RIGHT_PORTS{1, 1, 1};
+}
 
 Drivetrain::Drivetrain()
     : left_motors(LEFT_PORTS), right_motors(RIGHT_PORTS) {}

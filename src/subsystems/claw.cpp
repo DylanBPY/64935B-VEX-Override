@@ -4,9 +4,11 @@
 
 // TODO: Set correct motor and distance sensor ports
 // TODO: Tune DIST_LIMIT based on testing
-#define DISTANCE_PORT 1
-#define MOTOR_PORT 1
-#define DIST_LIMIT 75
+namespace {
+    constexpr int DISTANCE_PORT = 1;
+    constexpr int MOTOR_PORT = 1;
+    constexpr int DIST_LIMIT = 75;
+}
 
 Claw::Claw()
     : motor(MOTOR_PORT, pros::MotorGears::green, pros::MotorUnits::degrees),
