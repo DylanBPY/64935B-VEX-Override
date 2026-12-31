@@ -2,6 +2,7 @@
 #include "subsystems/controller_rumble.hpp"
 #include "subsystems/drivetrain.hpp"
 #include "subsystems/cascade.hpp"
+#include "subsystems/cascade_tuner.hpp"
 #include "subsystems/claw.hpp"
 #include <cmath>
 
@@ -31,6 +32,7 @@ namespace {
     ControllerRumble partnerRumble{partner};
     Drivetrain drivetrain;
     Cascade cascade;
+    CascadeTuner cascadeTuner{cascade};
     Claw claw;
 }
 
@@ -59,6 +61,7 @@ void competition_initialize() {}
 void autonomous() {}
 
 void opcontrol() {
+    cascade.setEnabled(cascade.isConfigured());
     while (true) {
         int forward = deadzone(master.get_analog(pros::E_CONTROLLER_ANALOG_LEFT_Y));
         int turn = deadzone(master.get_analog(pros::E_CONTROLLER_ANALOG_RIGHT_X));
@@ -84,6 +87,7 @@ void opcontrol() {
         }
 
         cascade.manual(deadzone(partner.get_analog(pros::E_CONTROLLER_ANALOG_LEFT_Y)));
+        cascadeTuner.update(pros::competition::is_connected() == 0);
         cascade.update();
         
         if (partner.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_L1)) {
